@@ -113,9 +113,9 @@
         </div>
 
         <p class="legal">
-          Видео должно быть доступно по прямой ссылке на MP4/WebM.
-          Используйте только контент, который вам разрешено смотреть
-          и распространять.
+          Поддерживаются MP4/WebM и разрешённые для встраивания
+          видеоплееры. Используйте только контент, который вам
+          разрешено смотреть и распространять.
         </p>
 
       </div>
@@ -151,11 +151,19 @@
 
           <div class="videoWrap">
 
+            <!-- Обычный MP4/WebM -->
             <video
               id="video"
               controls
               playsinline
             ></video>
+
+            <!-- YouTube / RUTUBE -->
+            <div
+              id="embedPlayer"
+              class="embedPlayer"
+              hidden
+            ></div>
 
             <div id="empty" class="empty">
 
@@ -164,7 +172,7 @@
               <strong>Добавьте видео</strong>
 
               <span>
-                Вставьте прямую ссылку на MP4 или WebM
+                Вставьте ссылку на MP4, WebM, YouTube или RUTUBE
               </span>
 
             </div>
@@ -176,7 +184,7 @@
 
             <input
               id="videoUrl"
-              placeholder="https://example.com/video.mp4"
+              placeholder="MP4 / WebM / YouTube / RUTUBE"
               autocomplete="off"
             />
 
@@ -245,7 +253,13 @@
   </main>
 
 
+  <!-- Socket.IO -->
   <script src="/socket.io/socket.io.js"></script>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <!-- Основной код -->
   <script src="/app.js"></script>
 
 </body>
