@@ -8,27 +8,62 @@ let applyingRemote = false;
 let syncingState = false;
 
 let currentSource = null;
+
 let youtubePlayer = null;
 let youtubeReady = false;
 let youtubePending = null;
+let youtubeApiLoading = false;
 
 let rutubeFrame = null;
 let rutubeReady = false;
 
 const video = $('video');
-const embedPlayer = $('embedPlayer');
 
-// =========================
+let embedPlayer = $('embedPlayer');
+
+
+// =====================================================
+// СОЗДАЁМ EMBED-КОНТЕЙНЕР, ЕСЛИ ЕГО НЕТ В HTML
+// =====================================================
+
+if (!embedPlayer) {
+  embedPlayer = document.createElement('div');
+  embedPlayer.id = 'embedPlayer';
+
+  embedPlayer.style.width = '100%';
+  embedPlayer.style.height = '100%';
+  embedPlayer.style.position = 'absolute';
+  embedPlayer.style.inset = '0';
+  embedPlayer.style.background = '#000';
+
+  if (video && video.parentElement) {
+    const parent = video.parentElement;
+
+    if (getComputedStyle(parent).position === 'static') {
+      parent.style.position = 'relative';
+    }
+
+    parent.appendChild(embedPlayer);
+  }
+}
+
+if (embedPlayer) {
+  embedPlayer.hidden = true;
+}
+
+
+// =====================================================
 // URL КОМНАТЫ
-// =========================
+// =====================================================
 
 function roomUrl(id) {
   return `${location.origin}/room/${encodeURIComponent(id)}`;
 }
 
-// =========================
+
+// =====================================================
 // ВХОД В КОМНАТУ
-// =========================
+// =====================================================
 
 function enterRoom(id) {
   roomId = id;
@@ -44,9 +79,10 @@ function enterRoom(id) {
   );
 }
 
-// =========================
+
+// =====================================================
 // СОЗДАНИЕ КОМНАТЫ
-// =========================
+// =====================================================
 
 $('create').onclick = () => {
   socket.emit(
@@ -66,9 +102,10 @@ $('create').onclick = () => {
   );
 };
 
-// =========================
+
+// =====================================================
 // ВХОД
-// =========================
+// =====================================================
 
 $('join').onclick = () => {
   const id = $('room').value.trim().toUpperCase();
@@ -96,9 +133,10 @@ $('join').onclick = () => {
   );
 };
 
-// =========================
+
+// =====================================================
 // КОПИРОВАНИЕ
-// =========================
+// =====================================================
 
 $('copy').onclick = async () => {
   const url = roomUrl(roomId);
@@ -114,14 +152,14 @@ $('copy').onclick = async () => {
   }
 
   setTimeout(() => {
-    $('copy').textContent =
-      'Копировать';
+    $('copy').textContent = 'Копировать';
   }, 1200);
 };
 
-// =========================
-// ЗАГРУЗКА ИСТОЧНИКА
-// =========================
+
+// =====================================================
+// ЗАГРУЗКА
+// =====================================================
 
 $('load').onclick = () => {
   const url = $('videoUrl').value.trim();
@@ -134,18 +172,18 @@ $('load').onclick = () => {
   );
 };
 
-// =========================
-// ОПРЕДЕЛЕНИЕ ТИПА ССЫЛКИ
-// =========================
+
+// =====================================================
+// ОПРЕДЕЛЕНИЕ ИСТОЧНИКА
+// =====================================================
 
 function detectSource(url) {
   try {
     const u = new URL(url);
 
-    const host =
-      u.hostname
-        .toLowerCase()
-        .replace(/^www\./, '');
+    const host = u.hostname
+      .toLowerCase()
+      .replace(/^www\./, '');
 
     // YouTube
     if (
@@ -153,8 +191,7 @@ function detectSource(url) {
       host === 'youtu.be' ||
       host === 'youtube-nocookie.com'
     ) {
-      const id =
-        extractYouTubeId(u);
+      const id = extractYouTubeId(u);
 
       if (id) {
         return {
@@ -170,8 +207,7 @@ function detectSource(url) {
       host === 'rutube.ru' ||
       host === 'rutube.com'
     ) {
-      const id =
-        extractRutubeId(u);
+      const id = extractRutubeId(u);
 
       if (id) {
         return {
@@ -183,8 +219,7 @@ function detectSource(url) {
     }
 
     // Обычный видеофайл
-    const pathname =
-      u.pathname.toLowerCase();
+    const pathname = u.pathname.toLowerCase();
 
     if (
       pathname.endsWith('.mp4') ||
@@ -198,8 +233,8 @@ function detectSource(url) {
       };
     }
 
-    // Если расширение отсутствует,
-    // сначала пробуем как обычный video.
+    // Если расширение отсутствует —
+    // пробуем как обычный video
     return {
       type: 'file',
       url
@@ -210,15 +245,15 @@ function detectSource(url) {
   }
 }
 
-// =========================
+
+// =====================================================
 // YOUTUBE ID
-// =========================
+// =====================================================
 
 function extractYouTubeId(url) {
-  const host =
-    url.hostname
-      .toLowerCase()
-      .replace(/^www\./, '');
+  const host = url.hostname
+    .toLowerCase()
+    .replace(/^www\./, '');
 
   if (host === 'youtu.be') {
     return url.pathname
@@ -230,22 +265,19 @@ function extractYouTubeId(url) {
     host === 'youtube.com' ||
     host === 'youtube-nocookie.com'
   ) {
-    if (
-      url.pathname === '/watch'
-    ) {
+    if (url.pathname === '/watch') {
       return url.searchParams.get('v');
     }
 
-    const parts =
-      url.pathname
-        .split('/')
-        .filter(Boolean);
+    const parts = url.pathname
+      .split('/')
+      .filter(Boolean);
 
-    const index =
+    const shortsIndex =
       parts.indexOf('shorts');
 
-    if (index !== -1) {
-      return parts[index + 1] || null;
+    if (shortsIndex !== -1) {
+      return parts[shortsIndex + 1] || null;
     }
 
     const embedIndex =
@@ -259,53 +291,54 @@ function extractYouTubeId(url) {
   return null;
 }
 
-// =========================
+
+// =====================================================
 // RUTUBE ID
-// =========================
+// =====================================================
 
 function extractRutubeId(url) {
-  const parts =
-    url.pathname
-      .split('/')
-      .filter(Boolean);
+  const parts = url.pathname
+    .split('/')
+    .filter(Boolean);
 
-  const playIndex =
+  const videoIndex =
     parts.indexOf('video');
 
   if (
-    playIndex !== -1 &&
-    parts[playIndex + 1]
+    videoIndex !== -1 &&
+    parts[videoIndex + 1]
   ) {
-    return parts[playIndex + 1];
+    return parts[videoIndex + 1];
   }
 
-  const embedIndex =
+  const playIndex =
     parts.indexOf('play');
 
   if (
-    embedIndex !== -1 &&
-    parts[embedIndex + 1] === 'embed' &&
-    parts[embedIndex + 2]
+    playIndex !== -1 &&
+    parts[playIndex + 1] === 'embed' &&
+    parts[playIndex + 2]
   ) {
-    return parts[embedIndex + 2];
+    return parts[playIndex + 2];
   }
 
-  const idIndex =
+  const embedIndex =
     parts.indexOf('embed');
 
   if (
-    idIndex !== -1 &&
-    parts[idIndex + 1]
+    embedIndex !== -1 &&
+    parts[embedIndex + 1]
   ) {
-    return parts[idIndex + 1];
+    return parts[embedIndex + 1];
   }
 
   return null;
 }
 
-// =========================
+
+// =====================================================
 // СОСТОЯНИЕ КОМНАТЫ
-// =========================
+// =====================================================
 
 socket.on('state', s => {
   renderUsers(s.users || []);
@@ -322,13 +355,13 @@ socket.on('state', s => {
   );
 });
 
-// =========================
+
+// =====================================================
 // ЗАГРУЗКА ИСТОЧНИКА
-// =========================
+// =====================================================
 
 function loadSource(url, cb) {
-  const source =
-    detectSource(url);
+  const source = detectSource(url);
 
   if (!source) {
     showSourceError(
@@ -340,13 +373,22 @@ function loadSource(url, cb) {
   currentSource = source;
 
   $('videoUrl').value = url;
-  $('empty').style.display = 'none';
 
-  // Скрываем оба типа плееров
-  video.style.display = 'none';
-  embedPlayer.hidden = true;
+  if ($('empty')) {
+    $('empty').style.display = 'none';
+  }
 
-  // Останавливаем предыдущие
+  // Скрываем обычное видео
+  if (video) {
+    video.style.display = 'none';
+  }
+
+  // Скрываем embed
+  if (embedPlayer) {
+    embedPlayer.hidden = true;
+  }
+
+  // Уничтожаем предыдущий плеер
   destroyPlayers();
 
   if (source.type === 'file') {
@@ -374,12 +416,19 @@ function loadSource(url, cb) {
   }
 }
 
-// =========================
+
+// =====================================================
 // MP4 / WEBM
-// =========================
+// =====================================================
 
 function loadFileSource(url, cb) {
+  if (!video) return;
+
   video.style.display = 'block';
+
+  if (embedPlayer) {
+    embedPlayer.hidden = true;
+  }
 
   if (video.src !== url) {
     video.src = url;
@@ -390,34 +439,129 @@ function loadFileSource(url, cb) {
       () => cb?.(),
       { once: true }
     );
+
   } else {
     cb?.();
   }
 }
 
-// =========================
-// YOUTUBE
-// =========================
 
-function loadYouTubeSource(id, cb) {
-  embedPlayer.hidden = false;
+// =====================================================
+// ЗАГРУЗКА YOUTUBE API
+// =====================================================
 
-  youtubeReady = false;
-  youtubePending = {
-    id,
-    callback: cb
-  };
+function loadYouTubeAPI(callback) {
 
   if (
     window.YT &&
     window.YT.Player
   ) {
-    createYouTubePlayer();
+    callback();
+    return;
   }
+
+  if (youtubeApiLoading) {
+    window.__youtubeCallbacks =
+      window.__youtubeCallbacks || [];
+
+    window.__youtubeCallbacks.push(callback);
+
+    return;
+  }
+
+  youtubeApiLoading = true;
+
+  window.__youtubeCallbacks =
+    window.__youtubeCallbacks || [];
+
+  window.__youtubeCallbacks.push(callback);
+
+  const oldReady =
+    window.onYouTubeIframeAPIReady;
+
+  window.onYouTubeIframeAPIReady = () => {
+
+    if (typeof oldReady === 'function') {
+      try {
+        oldReady();
+      } catch {}
+    }
+
+    youtubeApiLoading = false;
+
+    const callbacks =
+      window.__youtubeCallbacks || [];
+
+    window.__youtubeCallbacks = [];
+
+    callbacks.forEach(fn => {
+      try {
+        fn();
+      } catch {}
+    });
+  };
+
+  const script =
+    document.createElement('script');
+
+  script.src =
+    'https://www.youtube.com/iframe_api';
+
+  script.async = true;
+
+  script.onerror = () => {
+    youtubeApiLoading = false;
+
+    showSourceError(
+      'Не удалось загрузить YouTube Player API.'
+    );
+  };
+
+  document.head.appendChild(script);
 }
 
+
+// =====================================================
+// YOUTUBE
+// =====================================================
+
+function loadYouTubeSource(id, cb) {
+
+  if (!embedPlayer) {
+    showSourceError(
+      'Не найден контейнер YouTube.'
+    );
+    return;
+  }
+
+  embedPlayer.hidden = false;
+  embedPlayer.innerHTML = '';
+
+  youtubeReady = false;
+
+  youtubePending = {
+    id,
+    callback: cb
+  };
+
+  loadYouTubeAPI(() => {
+    createYouTubePlayer();
+  });
+}
+
+
 function createYouTubePlayer() {
-  if (!youtubePending) return;
+
+  if (!youtubePending) {
+    return;
+  }
+
+  if (
+    !window.YT ||
+    !window.YT.Player
+  ) {
+    return;
+  }
 
   const id =
     youtubePending.id;
@@ -429,23 +573,37 @@ function createYouTubePlayer() {
 
   youtubeReady = false;
 
+  const playerContainer =
+    document.createElement('div');
+
+  playerContainer.id =
+    'youtubePlayer';
+
+  playerContainer.style.width = '100%';
+  playerContainer.style.height = '100%';
+
+  embedPlayer.innerHTML = '';
+  embedPlayer.appendChild(playerContainer);
+
   youtubePlayer =
     new YT.Player(
-      'embedPlayer',
+      'youtubePlayer',
       {
         width: '100%',
         height: '100%',
         videoId: id,
 
         playerVars: {
-          playsinline: 1,
+          autoplay: 0,
           controls: 1,
           rel: 0,
+          playsinline: 1,
           enablejsapi: 1,
           origin: location.origin
         },
 
         events: {
+
           onReady: () => {
             youtubeReady = true;
 
@@ -453,64 +611,83 @@ function createYouTubePlayer() {
           },
 
           onStateChange:
-            handleYouTubeState
+            handleYouTubeState,
+
+          onError:
+            event => {
+              console.error(
+                'YouTube error:',
+                event.data
+              );
+
+              showSourceError(
+                'YouTube не разрешает воспроизведение этого видео во встроенном плеере.'
+              );
+            }
         }
       }
     );
 }
 
-// YouTube API вызывает эту функцию
-// после загрузки API.
-window.onYouTubeIframeAPIReady =
-  () => {
-    if (youtubePending) {
-      createYouTubePlayer();
-    }
-  };
 
-// =========================
+// =====================================================
 // YOUTUBE СОБЫТИЯ
-// =========================
+// =====================================================
 
 function handleYouTubeState(event) {
-  if (!youtubePlayer) return;
 
-  if (applyingRemote) return;
+  if (!youtubePlayer) {
+    return;
+  }
+
+  if (applyingRemote) {
+    return;
+  }
 
   if (
     event.data ===
     YT.PlayerState.PLAYING
   ) {
+
     socket.emit(
       'play',
       {
         position:
-          youtubePlayer
-            .getCurrentTime()
+          youtubePlayer.getCurrentTime()
       }
     );
+
+    return;
   }
 
   if (
     event.data ===
     YT.PlayerState.PAUSED
   ) {
+
     socket.emit(
       'pause',
       {
         position:
-          youtubePlayer
-            .getCurrentTime()
+          youtubePlayer.getCurrentTime()
       }
     );
+
+    return;
   }
 }
 
-// =========================
+
+// =====================================================
 // RUTUBE
-// =========================
+// =====================================================
 
 function loadRutubeSource(id, cb) {
+
+  if (!embedPlayer) {
+    return;
+  }
+
   embedPlayer.hidden = false;
 
   rutubeReady = false;
@@ -526,6 +703,7 @@ function loadRutubeSource(id, cb) {
 
   rutubeFrame.width = '100%';
   rutubeFrame.height = '100%';
+
   rutubeFrame.frameBorder = '0';
 
   rutubeFrame.allow =
@@ -533,13 +711,19 @@ function loadRutubeSource(id, cb) {
 
   rutubeFrame.allowFullscreen = true;
 
+  rutubeFrame.style.width = '100%';
+  rutubeFrame.style.height = '100%';
+  rutubeFrame.style.border = '0';
+
   embedPlayer.innerHTML = '';
+
   embedPlayer.appendChild(
     rutubeFrame
   );
 
   const onMessage =
     event => {
+
       if (
         !event.data ||
         typeof event.data !== 'string'
@@ -550,8 +734,7 @@ function loadRutubeSource(id, cb) {
       let data;
 
       try {
-        data =
-          JSON.parse(event.data);
+        data = JSON.parse(event.data);
       } catch {
         return;
       }
@@ -576,38 +759,41 @@ function loadRutubeSource(id, cb) {
         data.type ===
         'player:changeState'
       ) {
+
         const state =
           data.data?.state;
 
         if (state === 'playing') {
+
           requestRutubeTime(
             time => {
+
               socket.emit(
                 'play',
-                { position: time }
+                {
+                  position: time
+                }
               );
+
             }
           );
         }
 
         if (state === 'paused') {
+
           requestRutubeTime(
             time => {
+
               socket.emit(
                 'pause',
-                { position: time }
+                {
+                  position: time
+                }
               );
+
             }
           );
         }
-      }
-
-      if (
-        data.type ===
-        'player:currentTime'
-      ) {
-        // Текущее время приходит
-        // от RUTUBE автоматически.
       }
     };
 
@@ -615,21 +801,14 @@ function loadRutubeSource(id, cb) {
     'message',
     onMessage
   );
-
-  rutubeFrame.addEventListener(
-    'load',
-    () => {
-      // RUTUBE отправляет player:ready
-      // самостоятельно.
-    },
-    { once: true }
-  );
 }
+
 
 function sendRutubeCommand(
   type,
   data = {}
 ) {
+
   if (
     !rutubeFrame ||
     !rutubeFrame.contentWindow
@@ -646,15 +825,14 @@ function sendRutubeCommand(
   );
 }
 
+
 function requestRutubeTime(cb) {
-  // RUTUBE не даёт здесь прямого
-  // callback-метода getCurrentTime.
-  // Используем короткое окно ожидания
-  // события player:currentTime.
+
   let done = false;
 
   const handler =
     event => {
+
       if (
         typeof event.data !== 'string'
       ) {
@@ -674,7 +852,10 @@ function requestRutubeTime(cb) {
         data.type ===
         'player:currentTime'
       ) {
-        if (done) return;
+
+        if (done) {
+          return;
+        }
 
         done = true;
 
@@ -701,7 +882,10 @@ function requestRutubeTime(cb) {
   );
 
   setTimeout(() => {
-    if (done) return;
+
+    if (done) {
+      return;
+    }
 
     done = true;
 
@@ -711,16 +895,19 @@ function requestRutubeTime(cb) {
     );
 
     cb?.(0);
-  }, 500);
+
+  }, 700);
 }
 
-// =========================
+
+// =====================================================
 // СИНХРОНИЗАЦИЯ СОСТОЯНИЯ
-// =========================
+// =====================================================
 
 function syncVideoToState(state) {
-  syncingState = true;
+
   applyingRemote = true;
+  syncingState = true;
 
   const target =
     Math.max(
@@ -731,6 +918,7 @@ function syncVideoToState(state) {
   if (
     currentSource?.type === 'file'
   ) {
+
     syncFileToState(
       target,
       state.playing
@@ -740,6 +928,7 @@ function syncVideoToState(state) {
   if (
     currentSource?.type === 'youtube'
   ) {
+
     syncYouTubeToState(
       target,
       state.playing
@@ -749,6 +938,7 @@ function syncVideoToState(state) {
   if (
     currentSource?.type === 'rutube'
   ) {
+
     syncRutubeToState(
       target,
       state.playing
@@ -756,25 +946,34 @@ function syncVideoToState(state) {
   }
 
   setTimeout(() => {
+
     applyingRemote = false;
     syncingState = false;
-  }, 400);
+
+  }, 500);
 }
 
-// =========================
+
+// =====================================================
 // СИНХРОНИЗАЦИЯ MP4
-// =========================
+// =====================================================
 
 function syncFileToState(
   position,
   playing
 ) {
+
+  if (!video) {
+    return;
+  }
+
   if (
     Math.abs(
       video.currentTime -
       position
     ) > 0.25
   ) {
+
     video.currentTime =
       position;
   }
@@ -786,22 +985,29 @@ function syncFileToState(
   }
 }
 
-// =========================
+
+// =====================================================
 // СИНХРОНИЗАЦИЯ YOUTUBE
-// =========================
+// =====================================================
 
 function syncYouTubeToState(
   position,
   playing
 ) {
-  if (!youtubePlayer) return;
+
+  if (!youtubePlayer) {
+    return;
+  }
 
   if (!youtubeReady) {
+
     setTimeout(() => {
+
       syncYouTubeToState(
         position,
         playing
       );
+
     }, 500);
 
     return;
@@ -819,15 +1025,19 @@ function syncYouTubeToState(
   }
 }
 
-// =========================
+
+// =====================================================
 // СИНХРОНИЗАЦИЯ RUTUBE
-// =========================
+// =====================================================
 
 function syncRutubeToState(
   position,
   playing
 ) {
-  if (!rutubeFrame) return;
+
+  if (!rutubeFrame) {
+    return;
+  }
 
   sendRutubeCommand(
     'player:setCurrentTime',
@@ -837,33 +1047,43 @@ function syncRutubeToState(
   );
 
   if (playing) {
+
     sendRutubeCommand(
       'player:play'
     );
+
   } else {
+
     sendRutubeCommand(
       'player:pause'
     );
   }
 }
 
-// =========================
-// ПОВТОРНЫЙ ЗАПРОС
-// =========================
+
+// =====================================================
+// ПОВТОРНЫЙ ЗАПРОС СОСТОЯНИЯ
+// =====================================================
 
 function requestRoomState() {
-  if (!roomId) return;
+
+  if (!roomId) {
+    return;
+  }
 
   socket.emit(
     'request-state'
   );
 }
 
+
 setTimeout(() => {
   requestRoomState();
 }, 1000);
 
+
 setInterval(() => {
+
   if (
     !roomId ||
     document.hidden
@@ -872,13 +1092,16 @@ setInterval(() => {
   }
 
   requestRoomState();
+
 }, 10000);
 
-// =========================
+
+// =====================================================
 // SOCKET SYNC
-// =========================
+// =====================================================
 
 socket.on('sync', s => {
+
   applyingRemote = true;
 
   const position =
@@ -890,48 +1113,48 @@ socket.on('sync', s => {
   if (
     currentSource?.type === 'file'
   ) {
-    video.currentTime =
-      position;
 
-    if (
-      s.type === 'play'
-    ) {
-      video.play().catch(() => {});
-    }
+    if (video) {
+      video.currentTime =
+        position;
 
-    if (
-      s.type === 'pause'
-    ) {
-      video.pause();
+      if (s.type === 'play') {
+        video.play().catch(() => {});
+      }
+
+      if (s.type === 'pause') {
+        video.pause();
+      }
     }
   }
+
 
   if (
     currentSource?.type === 'youtube'
   ) {
+
     if (youtubePlayer) {
+
       youtubePlayer.seekTo(
         position,
         true
       );
 
-      if (
-        s.type === 'play'
-      ) {
+      if (s.type === 'play') {
         youtubePlayer.playVideo();
       }
 
-      if (
-        s.type === 'pause'
-      ) {
+      if (s.type === 'pause') {
         youtubePlayer.pauseVideo();
       }
     }
   }
 
+
   if (
     currentSource?.type === 'rutube'
   ) {
+
     sendRutubeCommand(
       'player:setCurrentTime',
       {
@@ -939,40 +1162,42 @@ socket.on('sync', s => {
       }
     );
 
-    if (
-      s.type === 'play'
-    ) {
+    if (s.type === 'play') {
+
       sendRutubeCommand(
         'player:play'
       );
     }
 
-    if (
-      s.type === 'pause'
-    ) {
+    if (s.type === 'pause') {
+
       sendRutubeCommand(
         'player:pause'
       );
     }
   }
 
+
   setTimeout(() => {
     applyingRemote = false;
-  }, 300);
+  }, 400);
 });
 
-// =========================
-// MP4 СОБЫТИЯ
-// =========================
 
-video.addEventListener(
+// =====================================================
+// MP4 PLAY
+// =====================================================
+
+video?.addEventListener(
   'play',
   () => {
+
     if (
       !applyingRemote &&
       !syncingState &&
       currentSource?.type === 'file'
     ) {
+
       socket.emit(
         'play',
         {
@@ -984,14 +1209,21 @@ video.addEventListener(
   }
 );
 
-video.addEventListener(
+
+// =====================================================
+// MP4 PAUSE
+// =====================================================
+
+video?.addEventListener(
   'pause',
   () => {
+
     if (
       !applyingRemote &&
       !syncingState &&
       currentSource?.type === 'file'
     ) {
+
       socket.emit(
         'pause',
         {
@@ -1003,14 +1235,21 @@ video.addEventListener(
   }
 );
 
-video.addEventListener(
+
+// =====================================================
+// MP4 SEEK
+// =====================================================
+
+video?.addEventListener(
   'seeked',
   () => {
+
     if (
       !applyingRemote &&
       !syncingState &&
       currentSource?.type === 'file'
     ) {
+
       socket.emit(
         'seek',
         {
@@ -1022,16 +1261,19 @@ video.addEventListener(
   }
 );
 
-// =========================
+
+// =====================================================
 // УЧАСТНИКИ
-// =========================
+// =====================================================
 
 socket.on(
   'users',
   renderUsers
 );
 
+
 function renderUsers(users) {
+
   $('count').textContent =
     users.length;
 
@@ -1044,11 +1286,17 @@ function renderUsers(users) {
       .join('');
 }
 
-// =========================
+
+// =====================================================
 // ОШИБКА ИСТОЧНИКА
-// =========================
+// =====================================================
 
 function showSourceError(text) {
+
+  if (!$('empty')) {
+    return;
+  }
+
   $('empty').style.display =
     'flex';
 
@@ -1059,12 +1307,15 @@ function showSourceError(text) {
   `;
 }
 
-// =========================
+
+// =====================================================
 // УНИЧТОЖЕНИЕ ПЛЕЕРОВ
-// =========================
+// =====================================================
 
 function destroyPlayers() {
+
   if (youtubePlayer) {
+
     try {
       youtubePlayer.destroy();
     } catch {}
@@ -1074,18 +1325,29 @@ function destroyPlayers() {
   youtubeReady = false;
   youtubePending = null;
 
+  if (rutubeFrame) {
+    try {
+      rutubeFrame.remove();
+    } catch {}
+  }
+
   rutubeFrame = null;
   rutubeReady = false;
 
-  embedPlayer.innerHTML = '';
+  if (embedPlayer) {
+    embedPlayer.innerHTML = '';
+    embedPlayer.hidden = true;
+  }
 }
 
-// =========================
+
+// =====================================================
 // ЧАТ
-// =========================
+// =====================================================
 
 $('chatForm').onsubmit =
   e => {
+
     e.preventDefault();
 
     const text =
@@ -1094,6 +1356,7 @@ $('chatForm').onsubmit =
         .trim();
 
     if (text) {
+
       socket.emit(
         'chat',
         { text }
@@ -1103,9 +1366,11 @@ $('chatForm').onsubmit =
     }
   };
 
+
 socket.on(
   'chat',
   m => {
+
     addMessage(
       m.name,
       m.text
@@ -1113,10 +1378,12 @@ socket.on(
   }
 );
 
+
 function addMessage(
   name,
   text
 ) {
+
   const d =
     document.createElement('div');
 
@@ -1133,11 +1400,13 @@ function addMessage(
     $('chat').scrollHeight;
 }
 
-// =========================
+
+// =====================================================
 // БЕЗОПАСНЫЙ HTML
-// =========================
+// =====================================================
 
 function escapeHtml(s) {
+
   return String(s).replace(
     /[&<>'"]/g,
     c => ({
@@ -1150,9 +1419,10 @@ function escapeHtml(s) {
   );
 }
 
-// =========================
+
+// =====================================================
 // ОПРЕДЕЛЕНИЕ КОМНАТЫ
-// =========================
+// =====================================================
 
 const qp =
   new URLSearchParams(
@@ -1180,7 +1450,9 @@ const initialRoom =
       : ''
   );
 
+
 if (initialRoom) {
+
   $('room').value =
     initialRoom;
 
