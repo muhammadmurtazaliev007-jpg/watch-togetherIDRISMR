@@ -3,45 +3,250 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Watch Together</title>
+  <meta name="theme-color" content="#070708" />
+  <title>Watch Together — Смотрите вместе</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
+
 <body>
+  <div class="background-glow"></div>
+
   <main class="shell">
-    <section id="lobby" class="card lobby">
-      <div class="brand"><span class="dot"></span> WATCH TOGETHER</div>
-      <h1>Смотрите фильм<br><span>вместе.</span></h1>
-      <p class="muted">Создай комнату, отправь другу код и управляйте одним видеоплеером синхронно.</p>
-      <input id="name" maxlength="24" placeholder="Твоё имя" />
-      <div class="actions">
-        <button id="create">Создать комнату</button>
-        <div class="join"><input id="room" maxlength="6" placeholder="КОД" /><button id="join">Войти</button></div>
+
+    <!-- ЛОББИ -->
+    <section id="lobby" class="lobby">
+
+      <nav class="nav">
+        <div class="brand">
+          <span class="brand-mark">▶</span>
+          <span>WATCH TOGETHER</span>
+        </div>
+
+        <div class="nav-status">
+          <span class="status-dot"></span>
+          Онлайн
+        </div>
+      </nav>
+
+      <div class="hero">
+
+        <div class="hero-badge">
+          <span>●</span> Синхронный просмотр
+        </div>
+
+        <h1>
+          Смотрите фильмы
+          <span>вместе.</span>
+        </h1>
+
+        <p class="hero-text">
+          Создайте комнату, пригласите друга и смотрите одно видео
+          одновременно. Play, пауза и перемотка синхронизируются
+          автоматически.
+        </p>
+
+        <div class="lobby-card">
+
+          <label for="name">Ваше имя</label>
+
+          <input
+            id="name"
+            maxlength="24"
+            autocomplete="name"
+            placeholder="Например, Moyzes"
+          />
+
+          <button id="create" class="primary-button">
+            <span>Создать комнату</span>
+            <b>→</b>
+          </button>
+
+          <div class="divider">
+            <span>или</span>
+          </div>
+
+          <label for="room">Код комнаты</label>
+
+          <div class="join">
+            <input
+              id="room"
+              maxlength="6"
+              autocomplete="off"
+              placeholder="ABC123"
+            />
+
+            <button id="join" class="secondary-button">
+              Войти
+            </button>
+          </div>
+
+          <p id="lobbyError" class="error"></p>
+
+        </div>
+
+        <div class="features">
+
+          <div class="feature">
+            <div class="feature-icon">▶</div>
+            <div>
+              <strong>Синхронно</strong>
+              <span>Одно управление видео</span>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">↗</div>
+            <div>
+              <strong>Просто</strong>
+              <span>Отправьте другу ссылку</span>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">●</div>
+            <div>
+              <strong>Вместе</strong>
+              <span>Общайтесь в чате</span>
+            </div>
+          </div>
+
+        </div>
+
+        <p class="legal">
+          Видео должно быть доступно по прямой ссылке на MP4/WebM.
+          Используйте только контент, который вам разрешено смотреть
+          и распространять.
+        </p>
+
       </div>
-      <p id="lobbyError" class="error"></p>
-      <small>Видео должно быть доступно по прямой ссылке на MP4/WebM. Используй только контент, который тебе разрешено смотреть и распространять.</small>
     </section>
 
+
+    <!-- КОМНАТА -->
     <section id="app" hidden>
+
       <header class="topbar">
-        <div class="brand"><span class="dot"></span> WATCH TOGETHER</div>
-        <div class="roomBadge">Комната <b id="roomCode"></b> <button id="copy">Копировать</button></div>
+
+        <div class="brand">
+          <span class="brand-mark">▶</span>
+          <span>WATCH TOGETHER</span>
+        </div>
+
+        <div class="roomBadge">
+          <span class="room-label">КОМНАТА</span>
+          <b id="roomCode"></b>
+
+          <button id="copy" class="copy-button">
+            Копировать
+          </button>
+        </div>
+
       </header>
+
+
       <div class="grid">
+
+        <!-- ПЛЕЕР -->
         <section class="playerCard">
-          <div class="videoWrap"><video id="video" controls playsinline></video><div id="empty" class="empty">Добавь ссылку на видео ниже</div></div>
-          <div class="videoForm"><input id="videoUrl" placeholder="https://example.com/movie.mp4" /><button id="load">Загрузить видео</button></div>
-          <div class="hint">Все участники комнаты получают одно и то же состояние play/pause/перемотки.</div>
+
+          <div class="videoWrap">
+
+            <video
+              id="video"
+              controls
+              playsinline
+            ></video>
+
+            <div id="empty" class="empty">
+
+              <div class="empty-icon">▶</div>
+
+              <strong>Добавьте видео</strong>
+
+              <span>
+                Вставьте прямую ссылку на MP4 или WebM
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <div class="videoForm">
+
+            <input
+              id="videoUrl"
+              placeholder="https://example.com/video.mp4"
+              autocomplete="off"
+            />
+
+            <button id="load">
+              Загрузить видео
+            </button>
+
+          </div>
+
+
+          <div class="hint">
+            <span>●</span>
+            Play, пауза и перемотка синхронизируются
+            у всех участников комнаты.
+          </div>
+
         </section>
+
+
+        <!-- БОКОВАЯ ПАНЕЛЬ -->
         <aside class="side card">
-          <div class="sideTitle">В комнате <span id="count">0</span></div>
+
+          <div class="sideTitle">
+
+            <div>
+              <strong>Участники</strong>
+              <span>В комнате <b id="count">0</b></span>
+            </div>
+
+            <span class="online-indicator"></span>
+
+          </div>
+
+
           <div id="users" class="users"></div>
+
+
+          <div class="chat-header">
+            Чат
+          </div>
+
           <div class="chat" id="chat"></div>
-          <form id="chatForm"><input id="chatInput" maxlength="500" placeholder="Сообщение..." /><button>→</button></form>
+
+
+          <form id="chatForm" class="chatForm">
+
+            <input
+              id="chatInput"
+              maxlength="500"
+              placeholder="Написать сообщение..."
+              autocomplete="off"
+            />
+
+            <button type="submit">
+              →
+            </button>
+
+          </form>
+
         </aside>
+
       </div>
+
     </section>
+
   </main>
+
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/app.js"></script>
+
 </body>
 </html>
