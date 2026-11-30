@@ -10,6 +10,12 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
 app.use(express.static(__dirname));
+
+// Позволяет открывать комнаты напрямую по ссылке: /room/ABC123
+app.get('/room/:id', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 const rooms = new Map();
 function makeRoomId() { return crypto.randomBytes(3).toString('hex').toUpperCase(); }
 function getRoom(id) {
@@ -26,9 +32,7 @@ io.on('connection', socket => {
     let id = makeRoomId(); while (rooms.has(id)) id = makeRoomId();
     socket.join(id); socket.data.roomId = id;
     const room = getRoom(id); room.users.set(socket.id, String(name || 'Guest').slice(0, 24));
-    cb?.({ id });
-    socket.emit('state', snapshot(room));
-    io.to(id).emit('users', [...room.users.values()]);
+    cb?.({ id }); socket.emit('state', snapshot(room)); io.to(id).emit('users', [...room.users.values()]);
   });
 
   socket.on('join-room', ({ id, name } = {}, cb) => {
@@ -36,8 +40,7 @@ io.on('connection', socket => {
     if (!rooms.has(id)) return cb?.({ error: 'Комната не найдена.' });
     const room = getRoom(id); socket.join(id); socket.data.roomId = id;
     room.users.set(socket.id, String(name || 'Guest').slice(0, 24));
-    cb?.({ ok: true }); socket.emit('state', snapshot(room));
-    io.to(id).emit('users', [...room.users.values()]);
+    cb?.({ ok: true }); socket.emit('state', snapshot(room)); io.to(id).emit('users', [...room.users.values()]);
   });
 
   socket.on('set-video', ({ url } = {}) => {
@@ -51,25 +54,21 @@ io.on('connection', socket => {
     room.position = Number(position) || 0; room.playing = true; room.updatedAt = Date.now();
     socket.to(socket.data.roomId).emit('sync', { type: 'play', position: room.position });
   });
-
   socket.on('pause', ({ position } = {}) => {
     const room = rooms.get(socket.data.roomId); if (!room) return;
     room.position = Number(position) || 0; room.playing = false; room.updatedAt = Date.now();
     socket.to(socket.data.roomId).emit('sync', { type: 'pause', position: room.position });
   });
-
   socket.on('seek', ({ position } = {}) => {
     const room = rooms.get(socket.data.roomId); if (!room) return;
     room.position = Math.max(0, Number(position) || 0); room.updatedAt = Date.now();
     io.to(socket.data.roomId).emit('sync', { type: 'seek', position: room.position });
   });
-
   socket.on('chat', ({ text } = {}) => {
     const room = rooms.get(socket.data.roomId); if (!room) return;
     const message = String(text || '').trim().slice(0, 500); if (!message) return;
     io.to(socket.data.roomId).emit('chat', { name: room.users.get(socket.id) || 'Guest', text: message, time: Date.now() });
   });
-
   socket.on('disconnect', () => {
     const id = socket.data.roomId; const room = rooms.get(id); if (!room) return;
     room.users.delete(socket.id); io.to(id).emit('users', [...room.users.values()]);
