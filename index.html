@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watch Together</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <section id="lobby" class="card lobby">
+      <div class="brand"><span class="dot"></span> WATCH TOGETHER</div>
+      <h1>Смотрите фильм<br><span>вместе.</span></h1>
+      <p class="muted">Создай комнату, отправь другу код и управляйте одним видеоплеером синхронно.</p>
+      <input id="name" maxlength="24" placeholder="Твоё имя" />
+      <div class="actions">
+        <button id="create">Создать комнату</button>
+        <div class="join"><input id="room" maxlength="6" placeholder="КОД" /><button id="join">Войти</button></div>
+      </div>
+      <p id="lobbyError" class="error"></p>
+      <small>Видео должно быть доступно по прямой ссылке на MP4/WebM. Используй только контент, который тебе разрешено смотреть и распространять.</small>
+    </section>
+
+    <section id="app" hidden>
+      <header class="topbar">
+        <div class="brand"><span class="dot"></span> WATCH TOGETHER</div>
+        <div class="roomBadge">Комната <b id="roomCode"></b> <button id="copy">Копировать</button></div>
+      </header>
+      <div class="grid">
+        <section class="playerCard">
+          <div class="videoWrap"><video id="video" controls playsinline></video><div id="empty" class="empty">Добавь ссылку на видео ниже</div></div>
+          <div class="videoForm"><input id="videoUrl" placeholder="https://example.com/movie.mp4" /><button id="load">Загрузить видео</button></div>
+          <div class="hint">Все участники комнаты получают одно и то же состояние play/pause/перемотки.</div>
+        </section>
+        <aside class="side card">
+          <div class="sideTitle">В комнате <span id="count">0</span></div>
+          <div id="users" class="users"></div>
+          <div class="chat" id="chat"></div>
+          <form id="chatForm"><input id="chatInput" maxlength="500" placeholder="Сообщение..." /><button>→</button></form>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
